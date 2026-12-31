@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Happy new year, my love</title>
-<meta name="claude:search" content="A romantic New Year 2027 greeting page. You press a beating heart to enter, then fireworks, balloons and floating love messages fill a rose dusk sky above a couple on a hill. Letters and balloons move away from your finger, balloons pop into sweet notes, and every tap launches a firework. Also: love greeting card, interactive new year wish.">
+<meta name="claude:search" content="A romantic New Year 2027 greeting page. You press a beating heart, with small hearts floating up and birds flying by, to enter, then fireworks, balloons and floating love messages fill a rose dusk sky above a couple on a hill. Letters and balloons move away from your finger, balloons pop into sweet notes, and every tap launches a firework. Also: love greeting card, interactive new year wish.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Yeseva+One&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 [hidden]{display:none!important}
 canvas{position:fixed;inset:0;width:100%;height:100%}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*:not(#heart),*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -25,14 +25,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #gate.open{opacity:0;pointer-events:none}
 #gate h1{margin:0;font:400 clamp(32px,8vw,52px)/1.05 "Yeseva One",Georgia,serif}
 #gate p{margin:0;font-size:17px}
-#heart{position:relative;width:min(62vw,42vh,330px);aspect-ratio:1/.92;padding:0;background:none;border-radius:40%;animation:beat 1.25s infinite}
+#heart{position:relative;width:min(62vw,42vh,330px);aspect-ratio:1/.92;padding:0;background:none;border-radius:40%;-webkit-appearance:none;appearance:none;will-change:transform;-webkit-animation:beat 1.25s ease-in-out infinite;animation:beat 1.25s ease-in-out infinite}
 #heart svg{width:100%;height:100%;display:block;overflow:visible}
 #heart span{position:absolute;inset:0 0 12%;display:grid;place-items:center;font:400 clamp(30px,8vw,44px)/1 "Yeseva One",Georgia,serif}
 #gate.open #heart{transform:scale(1.7);animation:none;transition:transform .6s}
-@keyframes beat{0%,55%,100%{transform:scale(1)}14%{transform:scale(1.09)}28%{transform:scale(1)}40%{transform:scale(1.06)}}
+@keyframes beat{0%,55%,100%{transform:scale(1)}14%{transform:scale(1.12)}28%{transform:scale(1)}40%{transform:scale(1.07)}}
 </style>
 <main id="gate">
-  <h1>I made something for you</h1>
+  <h1>It's only for you</h1>
   <button id="heart" aria-label="Enter">
     <svg viewBox="0 0 200 184" aria-hidden="true">
       <defs><linearGradient id="hg" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#ff7f8e"/><stop offset="1" stop-color="#e01648"/></linearGradient><clipPath id="hc"><path id="hp" d="M100 180C40 132 4 98 4 56 4 24 28 4 54 4c20 0 37 11 46 29C109 15 126 4 146 4c26 0 50 20 50 52 0 42-36 76-96 124Z"/></clipPath></defs>
@@ -110,7 +110,7 @@ const $ = id => document.getElementById(id), R = (a,b) => a + Math.random()*(b-a
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cv = $('sky'), c = cv.getContext('2d'), root = document.body;
 const COL = ['#ff5470','#ffd1c4','#ff8f6b','#ffe9a8','#ff9ad0','#ffffff'];
-let W, H, stars = [], sparks = [], rockets = [], balloons = [], notes = [], drift = [], letters = [];
+let W, H, stars = [], sparks = [], rockets = [], balloons = [], notes = [], drift = [], letters = [], birds = [], nextFlock = 5;
 let on = false, clock = 0, nextRocket = 0, tilt = 0;
 const P = {x:-999, y:-999, live:0};
 
@@ -169,6 +169,27 @@ function pop(b){
   tone(R(620,900),.12,.12,'triangle');
 }
 
+/* ---------- landing screen: floating hearts and birds ---------- */
+function floatHeart(y = H+16){ drift.push({x:R(0,W), y, vx:0, vy:R(-2,-1)*(calm?.6:1), s:R(6,15), l:1, c:pick(['#ff5470','#ff8f6b','#ff9ad0','#ff6b86']), up:1, p:R(0,6), d:R(.0016,.0026)*(calm?.6:1)}); }
+function flock(start){
+  const t = $('gate').querySelector('h1').getBoundingClientRect(), dir = Math.random()<.5?1:-1, n = R(3,6)|0;
+  const high = Math.random()<.5 && t.top>110, y = high ? R(50,t.top-50) : R(t.bottom+50,H*.8), s = R(14,18)*(W<500?1:1.35), v = R(1,1.5)*(calm?.7:1);
+  for (let i=0;i<n;i++){ const row = Math.ceil(i/2), side = i%2?1:-1;
+    birds.push({x:(start ?? (dir>0?-30:W+30))-dir*row*s*2.7, y:y+side*row*s*(high?.7:1.3), s:s*R(.8,1.05), v, dir, p:R(0,6)}); }
+}
+function wing(f, x, tx){ c.beginPath(); c.moveTo(.42+x,-.12); c.bezierCurveTo(.5+x,-.7*f,.2+x,-1.25*f,tx,-1.6*f); c.bezierCurveTo(-.45+x,-1.15*f,-.5+x,-.6*f,-.38+x,-.02); c.closePath(); c.fill(); }
+function drawBird(b){
+  const w = Math.sin(clock*(calm?6:9)+b.p), f = w>0 ? .25+w*.75 : .25+w*.95;
+  c.save(); c.globalAlpha = 1; c.translate(b.x, b.y+Math.sin(clock*1.6+b.p)*5+w*2); c.scale(b.dir*b.s, b.s); c.rotate(-.12);
+  c.fillStyle = '#f0a3a8'; wing(f,.2,.15);
+  c.fillStyle = '#fff3ee'; c.beginPath(); c.moveTo(-.4,-.12); c.lineTo(-1.15,-.22); c.quadraticCurveTo(-1.02,.02,-1.1,.24); c.lineTo(-.35,.2); c.fill();
+  c.beginPath(); c.ellipse(.08,.04,.62,.27,-.06,0,7); c.fill();
+  c.beginPath(); c.arc(.66,-.14,.21,0,7); c.fill();
+  c.fillStyle = '#ff8f6b'; c.beginPath(); c.moveTo(.84,-.22); c.lineTo(1.1,-.1); c.lineTo(.83,-.05); c.fill();
+  c.fillStyle = '#3a0a33'; c.beginPath(); c.arc(.72,-.18,.045,0,7); c.fill();
+  c.fillStyle = '#ffd9cf'; wing(f,0,-.55); c.restore();
+}
+
 /* ---------- touch ---------- */
 function move(e){
   P.x = e.clientX; P.y = e.clientY; P.live = 1; P.at = performance.now();
@@ -178,7 +199,7 @@ addEventListener('pointermove', move);
 addEventListener('pointerdown', e => {
   move(e);
   if (!on || e.target.closest('button')) return;
-  const hit = balloons.findLast(b => Math.hypot(b.x-P.x, b.y-P.y) < b.r+10);
+  const hit = [...balloons].reverse().find(b => Math.hypot(b.x-P.x, b.y-P.y) < b.r+10);
   if (hit) pop(hit); else { burst(P.x, P.y, 'heart', .75); if (!calm) rocket(); }
   for (const o of letters){ const dx=o.bx+o.x-P.x, dy=o.by+o.y-P.y, d=Math.hypot(dx,dy)+30, f=1500/d; o.vx+=dx/d*f; o.vy+=dy/d*f; o.vr+=R(-9,9); }
 });
@@ -287,7 +308,9 @@ function frame(now){
 
   if (on && !calm && clock > nextRocket){ rocket(); nextRocket = clock+R(.7,1.7); }
   if (on && balloons.length < (W<500?7:12) && Math.random()<.03*k) balloon();
-  if (!on && !calm && drift.length<26 && Math.random()<.06*k) drift.push({x:R(0,W),y:H+10,vx:R(-.3,.3),vy:R(-2.4,-1.3),s:R(6,14),l:1,c:pick(COL),up:1});
+  if (!on && drift.length<(calm?18:32) && Math.random()<.07*k) floatHeart();
+  if (!on && clock > nextFlock){ flock(); nextFlock = clock+R(4,6); }
+  birds = birds.filter(b => { b.x += b.dir*b.v*k; drawBird(b); return b.dir>0 ? b.x<W+30 : b.x>-30; });
 
   c.lineCap = 'round';
   rockets = rockets.filter(r => {
@@ -318,8 +341,8 @@ function frame(now){
   });
 
   drift = drift.filter(h => {
-    if (!h.up) h.vy += .06*k;
-    h.x += h.vx*k; h.y += h.vy*k; h.l -= (h.up?.004:.017)*k;
+    if (!h.up) h.vy += .06*k; else h.vx = Math.sin(clock*1.4+h.p)*.5;
+    h.x += h.vx*k; h.y += h.vy*k; h.l -= (h.up?h.d:.017)*k;
     if (h.l <= 0) return false;
     c.globalAlpha = Math.min(1,h.l*1.5); c.fillStyle = h.c; heartPath(c,h.x,h.y,h.s); c.fill(); return true;
   });
@@ -328,7 +351,7 @@ function frame(now){
   notes = notes.filter(n => {
     n.l -= .0065*k; n.y -= .5*k; if (n.l <= 0) return false;
     const w = c.measureText(n.t).width+36, x = Math.max(w/2+10, Math.min(W-w/2-10, n.x)), y = Math.max(90,n.y);
-    c.globalAlpha = Math.min(1,n.l*3); c.fillStyle = '#fff3ee'; c.beginPath(); c.roundRect(x-w/2,y-20,w,40,20); c.fill();
+    c.globalAlpha = Math.min(1,n.l*3); c.fillStyle = '#fff3ee'; c.beginPath(); c.roundRect ? c.roundRect(x-w/2,y-20,w,40,20) : c.rect(x-w/2,y-20,w,40); c.fill();
     c.fillStyle = '#a90c40'; c.fillText(n.t,x,y+1); return true;
   });
   c.globalAlpha = 1;
@@ -343,6 +366,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 addEventListener('resize', size); size();
+for (let i=0;i<14;i++) floatHeart(R(H*.1,H)); flock(W*.6);
 document.fonts?.ready.then(measure);
 requestAnimationFrame(frame);
 }
