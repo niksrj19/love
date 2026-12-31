@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Happy new year, my love</title>
-<meta name="claude:search" content="A romantic New Year 2027 greeting page. You press a beating heart, with small hearts floating up and birds flying by; it counts down to midnight and opens by itself in 2027, then fireworks, balloons and floating love messages fill a rose dusk sky above a couple on a hill. Letters and balloons move away from your finger, balloons pop into sweet notes, and every tap launches a firework. Also: love greeting card, interactive new year wish.">
+<title>Something is coming…</title>
+<meta name="claude:search" content="A mystery countdown page for New Year 2027. You press a beating heart and it starts counting down to midnight, then opens by itself with fireworks, balloons and floating messages in a rose dusk sky. Also: interactive new year surprise, midnight reveal.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Yeseva+One&display=swap" rel="stylesheet">
 <style>
@@ -34,7 +34,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 @keyframes beat{0%,55%,100%{transform:scale(1)}14%{transform:scale(1.12)}28%{transform:scale(1)}40%{transform:scale(1.07)}}
 </style>
 <main id="gate">
-  <h1 id="gateTitle">It's only for you</h1>
+  <h1 id="gateTitle">Something is waiting…</h1>
   <button id="heart" aria-label="Enter">
     <svg viewBox="0 0 200 184" aria-hidden="true">
       <defs><linearGradient id="hg" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#ff7f8e"/><stop offset="1" stop-color="#e01648"/></linearGradient><clipPath id="hc"><path id="hp" d="M100 180C40 132 4 98 4 56 4 24 28 4 54 4c20 0 37 11 46 29C109 15 126 4 146 4c26 0 50 20 50 52 0 42-36 76-96 124Z"/></clipPath></defs>
@@ -45,13 +45,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
     </svg>
     <span id="heartText">Enter</span>
   </button>
-  <p id="gateNote" aria-live="polite">Press my heart to come in</p>
+  <p id="gateNote" aria-live="polite">Press it, if you dare</p>
 </main>
 
 <style>
 #hill{position:fixed;left:-4%;bottom:-14px;width:108%;height:clamp(150px,31vh,290px);pointer-events:none;transition:opacity 1.6s;opacity:.0}
 .in #hill{opacity:1}
 #hill svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#walk{position:absolute;inset:-60px 0 auto;width:100%;height:calc(100% + 60px)}
+#sit{opacity:0;transition:opacity 1.4s}
+.sit #sit{opacity:1}
 #two{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 #show{position:fixed;inset:0;pointer-events:none}
@@ -70,8 +73,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 </style>
 <div id="hill" aria-hidden="true">
   <svg viewBox="0 0 1000 260" preserveAspectRatio="none"><path d="M0 170C180 90 330 150 520 120S850 60 1000 130V260H0Z" fill="#8d1a4c"/><path d="M0 230C200 190 330 132 500 132S820 190 1000 222V260H0Z" fill="#2b0730"/></svg>
+  <canvas id="walk"></canvas>
   <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMax meet">
-    <g id="two" fill="#2b0730">
+    <g id="sit" transform="translate(32 26) scale(.84)"><g id="two" fill="#2b0730">
       <path d="M128 160C126 104 138 84 166 80c26 2 38 24 40 80Z"/>
       <ellipse cx="172" cy="58" rx="19" ry="22" transform="rotate(10 172 58)"/>
       <path d="M152 54c-2-26 38-32 42-6-12-4-24-4-42 6Z"/>
@@ -80,7 +84,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
       <path d="M140 104c30 24 70 30 108 18l4 12c-42 14-88 8-118-16Z"/>
       <path d="M262 134C290 110 292 60 288 34" fill="none" stroke="#ffd9cf" stroke-width="1.5"/>
       <path d="M288 36c-20-14-25-22-21-32 4-8 16-8 21 2 5-10 17-10 21-2 4 10-1 18-21 32Z" fill="#ff5470"/>
-    </g>
+    </g></g>
   </svg>
 </div>
 <section id="show" hidden>
@@ -106,7 +110,8 @@ const LINES = [
 const QUESTION = 'Will you spend 2027 with me?';
 const ANSWER = 'Then it is already my best year. I love you';
 const WAIT_TITLE = 'Wait for it… jaldi kya hai?';    // shown when she presses the heart before midnight
-const WAIT_NOTES = ['It opens by itself at midnight. Stay here with me','Not yet, my love. Good things take a little time','I am counting every second too','So impatient! I love that about you','Keep pressing, my heart likes it'];
+const WAIT_NOTES = ['Something opens at midnight. Do not close this page','Not yet… you are too early','You will never guess what is inside','No hints. Keep watching the clock','Pressing again will not help you'];
+const LAST_NOTE = 'It is starting…';            // last 10 seconds
 const NOTES = ['You are beautiful','One big hug','My sunshine','Forehead kiss','You make me smile','Always yours','My favourite person','Coupon: unlimited cuddles','I am so lucky','Keep smiling','Love you more','You are my home'];
 /* ---------------------------------------- */
 
@@ -142,7 +147,7 @@ function size(){
   const d = Math.min(devicePixelRatio||1, 2); W = innerWidth; H = innerHeight;
   cv.width = W*d; cv.height = H*d; c.setTransform(d,0,0,d,0,0);
   stars = Array.from({length:Math.min(130, W*H/6000|0)}, () => ({x:R(0,W), y:R(0,H*.6), r:R(.6,1.8), p:R(0,6), z:R(4,18)}));
-  measure();
+  sizeWalk(); measure();
 }
 function measure(){
   const l = $('line'), b = l.getBoundingClientRect();
@@ -231,11 +236,12 @@ function say(text){
 }
 function play(i = 0){
   clearTimeout(timer); $('ask').hidden = true;
+  scene(i < LINES.length-1 ? i : 4);
   if (i < LINES.length){ say(LINES[i]); timer = setTimeout(play, 6800, i+1); }
   else { say(QUESTION); setTimeout(() => { $('ask').hidden = false; measure(); }, 1300); }
 }
 function yes(){
-  $('ask').hidden = true; say(ANSWER);
+  $('ask').hidden = true; scene(4); say(ANSWER);
   for (let i=0;i<(calm?2:14);i++) setTimeout(() => burst(R(W*.12,W*.88), R(H*.1,H*.5), 'heart', R(.8,1.4)), i*260);
   for (let i=0;i<10;i++) balloon(H+R(60,400));
   timer = setTimeout(play, 13000);
@@ -296,7 +302,7 @@ $('heart').onclick = () => {
   tick();
 };
 function enter(){
-  if (on) return; on = true; waiting = false;
+  if (on) return; on = true; waiting = false; document.title = 'Happy new year';
   wakeSound(); song = setInterval(music, 120);
   const b = $('heart').getBoundingClientRect(), x = b.left+b.width/2, y = b.top+b.height/2;
   burst(x,y,'heart',1.7); burst(x,y,'heart',1);
@@ -321,6 +327,7 @@ function tick(){
     $('heartText').textContent = s<=10 ? s : t;
     $('heart').classList.toggle('last', s<=10);
     $('heart').setAttribute('aria-label', `${t} until 2027`);
+    if (s<=10) $('gateNote').textContent = LAST_NOTE;
     if (s<=10 && changed) tone(s<=3?880:660, .3, .16, 'triangle');
   } else {
     $('count').textContent = '2027 is here';
@@ -328,6 +335,94 @@ function tick(){
   }
 }
 tick(); setInterval(tick, 200);
+
+/* ---------- their small journey: 0 walk in, 1 meet, 2 hand in hand, 3 umbrella, 4 sit together ---------- */
+const jc = $('walk'), j = jc.getContext('2d'), INK = '#2b0730', S = 1.2;
+let jw = 1, jh = 1, ju = 1, act = -1, actT = 0, shown = 0, umb = 0, road = 0, roadV = 0, props = [], nextProp = 0;
+const him = {x:-200, f:1, ph:0, m:0}, she = {x:200, f:-1, ph:2, m:0};
+function sizeWalk(){
+  const h = $('hill'), d = Math.min(devicePixelRatio||1, 2); jw = h.offsetWidth; jh = h.offsetHeight; ju = Math.min(jw/400, jh/260);
+  jc.width = jw*d; jc.height = (jh+60)*d; j.setTransform(d*ju,0,0,d*ju,d*jw/2,d*60);
+}
+/* height of the front hill, in the same units as the figures */
+const ridge = [];
+for (const q of [[0,230,200,190,330,132,500,132],[500,132,670,132,820,190,1000,222]]) for (let i=0;i<=30;i++){ const t=i/30, n=1-t, at=o=>n*n*n*q[o]+3*n*n*t*q[o+2]+3*n*t*t*q[o+4]+t*t*t*q[o+6]; ridge.push([at(0),at(1)]); }
+function ground(x){ const X = Math.max(0, Math.min(999, (x*ju/jw+.5)*1000)), i = Math.max(1, ridge.findIndex(p => p[0] > X)), a = ridge[i-1], b = ridge[i]; return (a[1]+(b[1]-a[1])*(X-a[0])/((b[0]-a[0])||1))*jh/260/ju+5; }
+function scene(n){
+  if (calm) n = 4;
+  if (n === act) return; act = n; actT = 0;
+  $('hill').classList.toggle('sit', n === 4);
+  if (n === 0){ const e = Math.min(jw/2/ju+20, 300); him.x = -e; she.x = e; him.f = 1; she.f = -1; props = []; umb = 0; roadV = 0; }
+}
+function limb(x1,y1,x2,y2,x3,y3,w){ j.lineWidth = w; j.beginPath(); j.moveTo(x1,y1); j.lineTo(x2,y2); j.lineTo(x3,y3); j.stroke(); }
+function person(p, girl, hand){
+  const bob = Math.abs(Math.sin(p.ph))*2.2*p.m, y = ground(p.x);
+  j.save(); j.translate(p.x, y); j.scale(S,S); j.fillStyle = j.strokeStyle = INK; j.lineCap = j.lineJoin = 'round';
+  const F = p.f;
+  j.save(); j.scale(Math.abs(F)<.12?.12*(F<0?-1:1):F, 1); j.translate(0,-bob);
+  for (const o of [0,Math.PI]){ const a = Math.sin(p.ph+o)*.5*p.m, b = a-Math.max(0,Math.cos(p.ph+o))*.8*p.m, kx = Math.sin(a)*18, ky = -36+Math.cos(a)*18, fx = kx+Math.sin(b)*18, fy = ky+Math.cos(b)*18; limb(0,-36,kx,ky,fx,fy,girl?5:7); limb(fx,fy,fx+2,fy,fx+5,fy,5); }
+  if (girl){
+    const w = Math.sin(p.ph)*2*p.m;
+    j.beginPath(); j.moveTo(-6,-61); j.quadraticCurveTo(0,-65,6,-61); j.quadraticCurveTo(5,-46,16+w,-21); j.quadraticCurveTo(0,-16,-16+w,-21); j.quadraticCurveTo(-5,-46,-6,-61); j.fill();
+    j.beginPath(); j.moveTo(7,-86); j.bezierCurveTo(-4,-95,-17,-88,-13-w*.6,-72); j.bezierCurveTo(-12,-62,-17-w,-56,-13-w*1.5,-49); j.quadraticCurveTo(-3,-50,1,-64); j.fill();
+  } else {
+    j.beginPath(); j.moveTo(-8,-60); j.quadraticCurveTo(0,-67,8,-60); j.lineTo(7,-34); j.lineTo(-7,-34); j.fill();
+    j.beginPath(); j.moveTo(-11,-76); j.bezierCurveTo(-13,-94,8,-95,13,-85); j.quadraticCurveTo(4,-86,0,-80); j.fill();
+  }
+  limb(0,-60,0,-66,0,-70,6); j.beginPath(); j.arc(0,-77,10,0,7); j.fill();
+  const sw = -Math.sin(p.ph)*.5*p.m; if (hand.length < 2) limb(0,-58,Math.sin(sw)*13-1,-45,Math.sin(sw)*24+2,-35,4.6);
+  j.restore();
+  for (const h of hand){ const hx = (h[0]-p.x)/S, hy = (h[1]-y)/S; limb(0,-58-bob,hx*.45,(hy-58)/2+7,hx,hy,4.6); }
+  j.restore();
+}
+function heartAt(x,y,s,col){ j.fillStyle = col; heartPath(j,x,y,s); j.fill(); }
+function prop(p){
+  const y = ground(p.x)+3; j.save(); j.translate(p.x,y); j.fillStyle = j.strokeStyle = '#5d1146'; j.lineCap = 'round';
+  if (p.k===0){ j.lineWidth = 7; j.beginPath(); j.moveTo(0,0); j.lineTo(0,-60); j.stroke(); for (const [a,b,q] of [[0,-88,27],[-19,-68,19],[19,-68,19]]){ j.beginPath(); j.arc(a,b,q,0,7); j.fill(); } }
+  else if (p.k===1){ j.fillRect(-30,-46,60,56); j.beginPath(); j.moveTo(-39,-44); j.lineTo(0,-80); j.lineTo(39,-44); j.fill(); j.fillStyle = '#ffd98f'; j.fillRect(-18,-34,13,14); j.fillRect(6,-34,13,14); heartAt(0,-57,5,'#ffd98f'); }
+  else { j.lineWidth = 4; j.beginPath(); j.moveTo(0,0); j.lineTo(0,-92); j.stroke(); j.fillStyle = '#ffe9a840'; j.beginPath(); j.arc(0,-98,20,0,7); j.fill(); j.fillStyle = '#ffe9a8'; j.beginPath(); j.arc(0,-98,8,0,7); j.fill(); }
+  j.restore();
+}
+let propN = 0;
+const far = () => Math.min(jw/2/ju+45, 290);
+function journey(dt){
+  if (act < 0) return;
+  actT += dt; shown += ((act===4?0:1)-shown)*Math.min(1,dt*3);
+  j.clearRect(-jw/ju, -60/ju, jw*2/ju, (jh+60)/ju);
+  if (shown < .01) return;
+  const together = act>=2, gap = together ? 17 : 25, e = Math.min(jw/2/ju+20, 300);
+  roadV += ((act===2||act===3?60:0)-roadV)*Math.min(1,dt*2);
+  umb += ((act===3?1:0)-umb)*Math.min(1,dt*3);
+  for (const [p,t,f] of [[him,-gap,1],[she,gap,together?1:-1]]){
+    const step = Math.max(-1,Math.min(1,(t-p.x)/8))*(act===0?(e-25)/5:30)*dt; p.x += step;
+    const v = Math.abs(step)/Math.max(dt,.001)+roadV; p.m += (Math.min(1,v/30)-p.m)*Math.min(1,dt*7); p.ph += Math.min(v,75)*dt*.125; p.f += (f-p.f)*Math.min(1,dt*6);
+  }
+  j.globalAlpha = shown;
+  /* the world goes by */
+  road += roadV*dt; if ((act===2||act===3) && road > nextProp){ props.push({x:far(), k:propN++%3}); nextProp = road+110; }
+  props = props.filter(p => { p.x -= roadV*dt; j.globalAlpha = shown*Math.max(0,Math.min(1,(far()-Math.abs(p.x))/45)); prop(p); return p.x > -far(); });
+  j.globalAlpha = shown;
+  const y0 = ground(0);
+  if (umb > .02){ /* soft rain, dry under the umbrella */
+    j.strokeStyle = '#ffe1dc'; j.lineWidth = 1.4; j.globalAlpha = shown*umb*.6; j.beginPath();
+    for (let i=0;i<70;i++){ const x = ((i*61.8)%100/100-.5)*jw/ju, a = -50/ju, b = ground(x), yy = a+((i*37+clock*190)%(b-a)); if (Math.abs(x)<58 && yy>y0-128) continue; j.moveTo(x,yy); j.lineTo(x-1.5,yy+9); }
+    j.stroke(); j.globalAlpha = shown;
+  }
+  const hisHand = [], herHand = [], give = act===1 ? Math.max(0,Math.min(1,(actT-1.2)/1.2)) : act===0 ? 0 : 1;
+  /* he brings a heart balloon and gives it to her */
+  const bx = act===0 ? him.x+17 : act===1 ? him.x+17+(she.x-14-him.x-17)*give : she.x+19, by = ground(bx)-52, lean = Math.sin(clock*1.5)*5-roadV*.18;
+  if (give < 1) hisHand.push([bx,by]); if (give > 0) herHand.push([bx,by]);
+  if (together && Math.abs(she.x-him.x) < 48){ const h = [0, y0-44-umb*14]; hisHand.push(h); herHand.push([0,y0-44-umb*6]); }
+  const tx = bx+lean+umb*46, ty = by-74+umb*14;
+  j.strokeStyle = '#ffd9cf'; j.lineWidth = 1.4; j.beginPath(); j.moveTo(bx,by); j.quadraticCurveTo(bx+lean*.2,by-30,tx,ty+13); j.stroke(); heartAt(tx,ty,15,'#ff5470');
+  person(him,0,hisHand); person(she,1,herHand);
+  if (umb > .02){
+    const top = y0-128; j.strokeStyle = INK; j.lineWidth = 3; j.lineCap = 'round'; j.beginPath(); j.moveTo(0,y0-50); j.lineTo(0,top-5); j.stroke();
+    j.save(); j.translate(0,top); j.scale(umb,1); j.fillStyle = '#e01648'; j.beginPath(); j.moveTo(-56,24); j.bezierCurveTo(-44,-10,44,-10,56,24); for (let i=0;i<4;i++) j.quadraticCurveTo(42-i*28,15,28-i*28,24); j.fill(); j.restore();
+  }
+  if (act===1 && actT > 2.4){ const q = Math.min(1,(actT-2.4)*2.5); heartAt(0, y0-132-Math.min(12,(actT-2.4)*4), 13*q*(1+Math.sin(clock*7)*.09), '#ffd1c4'); }
+  j.globalAlpha = 1;
+}
 
 /* ---------- life ---------- */
 let last = performance.now();
@@ -397,6 +492,7 @@ function frame(now){
     const f = .87**k; o.vx*=f; o.vy*=f; o.vr*=f; o.x+=o.vx*k; o.y+=o.vy*k; o.r+=o.vr*k;
     o.el.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) rotate(${o.r.toFixed(1)}deg)`;
   }
+  if (on) journey(k/60);
   requestAnimationFrame(frame);
 }
 addEventListener('resize', size); size();
