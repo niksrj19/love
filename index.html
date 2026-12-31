@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Happy new year, my love</title>
-<meta name="claude:search" content="A romantic New Year 2027 greeting page. You press a beating heart, with small hearts floating up and birds flying by, to enter, then fireworks, balloons and floating love messages fill a rose dusk sky above a couple on a hill. Letters and balloons move away from your finger, balloons pop into sweet notes, and every tap launches a firework. Also: love greeting card, interactive new year wish.">
+<meta name="claude:search" content="A romantic New Year 2027 greeting page. You press a beating heart, with small hearts floating up and birds flying by; it counts down to midnight and opens by itself in 2027, then fireworks, balloons and floating love messages fill a rose dusk sky above a couple on a hill. Letters and balloons move away from your finger, balloons pop into sweet notes, and every tap launches a firework. Also: love greeting card, interactive new year wish.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Yeseva+One&display=swap" rel="stylesheet">
 <style>
@@ -28,11 +28,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #heart{position:relative;width:min(62vw,42vh,330px);aspect-ratio:1/.92;padding:0;background:none;border-radius:40%;-webkit-appearance:none;appearance:none;will-change:transform;-webkit-animation:beat 1.25s ease-in-out infinite;animation:beat 1.25s ease-in-out infinite}
 #heart svg{width:100%;height:100%;display:block;overflow:visible}
 #heart span{position:absolute;inset:0 0 12%;display:grid;place-items:center;font:400 clamp(30px,8vw,44px)/1 "Yeseva One",Georgia,serif}
+#heart.wait span{font:600 clamp(28px,8.6vw,42px)/1 Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#heart.wait.last span{font-size:clamp(70px,22vw,110px)}
 #gate.open #heart{transform:scale(1.7);animation:none;transition:transform .6s}
 @keyframes beat{0%,55%,100%{transform:scale(1)}14%{transform:scale(1.12)}28%{transform:scale(1)}40%{transform:scale(1.07)}}
 </style>
 <main id="gate">
-  <h1>It's only for you</h1>
+  <h1 id="gateTitle">It's only for you</h1>
   <button id="heart" aria-label="Enter">
     <svg viewBox="0 0 200 184" aria-hidden="true">
       <defs><linearGradient id="hg" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#ff7f8e"/><stop offset="1" stop-color="#e01648"/></linearGradient><clipPath id="hc"><path id="hp" d="M100 180C40 132 4 98 4 56 4 24 28 4 54 4c20 0 37 11 46 29C109 15 126 4 146 4c26 0 50 20 50 52 0 42-36 76-96 124Z"/></clipPath></defs>
@@ -41,9 +43,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
       <path clip-path="url(#hc)" d="M210 20C205 95 160 135 60 160l40 40 110-60Z" fill="#a90c40" opacity=".45"/>
       <path d="M22 58C21 36 35 22 52 21" fill="none" stroke="#ffe1dc" stroke-width="9" stroke-linecap="round"/>
     </svg>
-    <span>Enter</span>
+    <span id="heartText">Enter</span>
   </button>
-  <p>Press my heart to come in</p>
+  <p id="gateNote" aria-live="polite">Press my heart to come in</p>
 </main>
 
 <style>
@@ -103,6 +105,8 @@ const LINES = [
 ];
 const QUESTION = 'Will you spend 2027 with me?';
 const ANSWER = 'Then it is already my best year. I love you';
+const WAIT_TITLE = 'Wait for it… jaldi kya hai?';    // shown when she presses the heart before midnight
+const WAIT_NOTES = ['It opens by itself at midnight. Stay here with me','Not yet, my love. Good things take a little time','I am counting every second too','So impatient! I love that about you','Keep pressing, my heart likes it'];
 const NOTES = ['You are beautiful','One big hug','My sunshine','Forehead kiss','You make me smile','Always yours','My favourite person','Coupon: unlimited cuddles','I am so lucky','Keep smiling','Love you more','You are my home'];
 /* ---------------------------------------- */
 
@@ -197,7 +201,7 @@ function move(e){
 }
 addEventListener('pointermove', move);
 addEventListener('pointerdown', e => {
-  move(e);
+  move(e); if (ac && ac.state!=='running') ac.resume();
   if (!on || e.target.closest('button')) return;
   const hit = [...balloons].reverse().find(b => Math.hypot(b.x-P.x, b.y-P.y) < b.r+10);
   if (hit) pop(hit); else { burst(P.x, P.y, 'heart', .75); if (!calm) rocket(); }
@@ -275,25 +279,55 @@ $('mute').onclick = () => { muted = !muted; if (out) out.gain.value = muted?0:1;
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 
 /* ---------- open the heart ---------- */
+let waiting = false, presses = 0;
+function wakeSound(){ if (ac) return; try { ac = new (window.AudioContext||window.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); ac.resume(); } catch {} }
+function keepAwake(){ if (waiting && !document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); }
+document.addEventListener('visibilitychange', () => { keepAwake(); tick(); });
 $('heart').onclick = () => {
-  if (on) return; on = true;
-  try { ac = new (window.AudioContext||window.webkitAudioContext)(); out = ac.createGain(); out.connect(ac.destination); ac.resume(); song = setInterval(music, 120); } catch {}
+  if (on) return;
+  wakeSound();
+  if (Date.now() >= NY) return enter();
+  /* too early: the heart becomes the countdown and she waits */
+  if (!waiting){ waiting = true; $('gateTitle').textContent = WAIT_TITLE; $('heart').classList.add('wait'); keepAwake(); }
+  $('gateNote').textContent = WAIT_NOTES[presses++ % WAIT_NOTES.length];
+  const b = $('heart').getBoundingClientRect();
+  for (let i=0;i<14;i++) drift.push({x:b.left+b.width/2,y:b.top+b.height/2,vx:R(-7,7),vy:R(-8,1),s:R(5,12),l:1,c:pick(COL)});
+  tone(R(520,780),.25,.12,'triangle');
+  tick();
+};
+function enter(){
+  if (on) return; on = true; waiting = false;
+  wakeSound(); song = setInterval(music, 120);
   const b = $('heart').getBoundingClientRect(), x = b.left+b.width/2, y = b.top+b.height/2;
   burst(x,y,'heart',1.7); burst(x,y,'heart',1);
   for (let i=0;i<50;i++) drift.push({x,y,vx:R(-9,9),vy:R(-11,3),s:R(6,16),l:1,c:pick(COL)});
   $('gate').classList.add('open'); root.classList.add('in');
   setTimeout(() => { $('gate').hidden = true; $('show').hidden = false; play(); }, 700);
   for (let i=0;i<9;i++) balloon(R(H*.55,H+260));
-};
+}
 
 /* ---------- midnight countdown ---------- */
-const NY = new Date(2027,0,1); let before = Date.now() < NY;
+/* to try it before midnight, open the page with ?test=15 at the end (15 second wait) */
+const TEST = +new URLSearchParams(location.search).get('test');
+const NY = TEST > 0 ? new Date(Date.now()+TEST*1000) : new Date(2027,0,1);
+let lastS = -1;
 function tick(){
-  const s = Math.ceil((NY-Date.now())/1000);
-  if (s > 0){ const z = n => String(n).padStart(2,'0'); $('count').textContent = `2027 in ${s>=86400?Math.floor(s/86400)+'d ':''}${z(Math.floor(s/3600)%24)}:${z(Math.floor(s/60)%60)}:${z(s%60)}`; }
-  else { $('count').textContent = '2027 is here'; if (before){ before = false; if (on){ play(); for (let i=0;i<(calm?2:24);i++) setTimeout(() => burst(R(W*.1,W*.9), R(H*.08,H*.5), undefined, R(.9,1.5)), i*220); } } }
+  const s = Math.max(0, Math.ceil((NY-Date.now())/1000));
+  if (s === lastS && !(waiting && $('heartText').textContent === 'Enter')) return;
+  const changed = s !== lastS; lastS = s;
+  if (s > 0){
+    if (!waiting) return;
+    const z = n => String(n).padStart(2,'0'), t = `${z(Math.floor(s/3600))}:${z(Math.floor(s/60)%60)}:${z(s%60)}`;
+    $('heartText').textContent = s<=10 ? s : t;
+    $('heart').classList.toggle('last', s<=10);
+    $('heart').setAttribute('aria-label', `${t} until 2027`);
+    if (s<=10 && changed) tone(s<=3?880:660, .3, .16, 'triangle');
+  } else {
+    $('count').textContent = '2027 is here';
+    if (waiting){ enter(); for (let i=0;i<(calm?2:24);i++) setTimeout(() => burst(R(W*.1,W*.9), R(H*.08,H*.5), undefined, R(.9,1.5)), i*220); }
+  }
 }
-tick(); setInterval(tick, 1000);
+tick(); setInterval(tick, 200);
 
 /* ---------- life ---------- */
 let last = performance.now();
